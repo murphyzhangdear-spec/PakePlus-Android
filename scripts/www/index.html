@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>英语学习闯关</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #4f7cf7 0%, #6a5cf0 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    color: #222;
+  }
+  .wrap { width: 100%; max-width: 480px; }
+  .home h1 { color: #fff; font-size: 28px; text-align: center; margin-bottom: 10px; }
+  .home p { color: rgba(255,255,255,.85); text-align: center; line-height: 1.8; margin-bottom: 28px; }
+
+  .cards { display: flex; flex-direction: column; gap: 16px; }
+  a.card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #fff;
+    border-radius: 20px;
+    padding: 22px 20px;
+    text-decoration: none;
+    box-shadow: 0 12px 30px rgba(0,0,0,.2);
+  }
+  a.card:active { transform: scale(.98); }
+  .icon {
+    width: 56px; height: 56px;
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    flex-shrink: 0;
+  }
+  .icon.green { background: #e6f7ec; }
+  .icon.blue { background: #e8f1fd; }
+  .icon.purple { background: #f0eefc; }
+  .info { flex: 1; }
+  .info b { display: block; font-size: 19px; color: #222; margin-bottom: 4px; }
+  .info span { font-size: 13px; color: #888; }
+  .arrow { color: #c4c9d6; font-size: 22px; }
+  .foot { text-align: center; color: rgba(255,255,255,.7); font-size: 13px; margin-top: 26px; }
+</style>
+</head>
+<body>
+<div class="wrap home">
+  <h1>📖 英语学习闯关</h1>
+  <p>选择下面一个开始练习，做完可回到本页切换另一项。</p>
+
+  <div class="cards">
+    <a class="card" href="word-quiz-cet4-full.html">
+      <div class="icon green">📚</div>
+      <div class="info">
+        <b>四级词汇</b>
+        <span>4500+ 核心单词 · 看英文选中文 · 发音朗读</span>
+      </div>
+      <div class="arrow">›</div>
+    </a>
+
+    <a class="card" href="word-quiz-cet6-full.html">
+      <div class="icon blue">🎓</div>
+      <div class="info">
+        <b>六级词汇</b>
+        <span>3900+ 六级单词 · 看英文选中文 · 发音朗读</span>
+      </div>
+      <div class="arrow">›</div>
+    </a>
+
+    <a class="card" href="word-quiz-grammar.html">
+      <div class="icon purple">✏️</div>
+      <div class="info">
+        <b>四六级语法</b>
+        <span>161 道语法题 · 时态 / 从句 / 非谓语 / 虚拟语气</span>
+      </div>
+      <div class="arrow">›</div>
+    </a>
+  </div>
+
+  <div class="foot">YUSU张，每天都要学英语哦！</div>
+</div>
+</body>
+</html>
