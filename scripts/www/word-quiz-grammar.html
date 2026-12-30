@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>四六级语法闯关</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #6a5cf0 0%, #8a5cf0 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    color: #222;
+  }
+  .card {
+    width: 100%;
+    max-width: 480px;
+    background: #fff;
+    border-radius: 24px;
+    box-shadow: 0 16px 40px rgba(0,0,0,.25);
+    padding: 28px 22px;
+  }
+  .home h1 { font-size: 26px; text-align: center; margin-bottom: 12px; }
+  .home p { text-align: center; color: #666; line-height: 1.8; margin-bottom: 24px; }
+  .home .stats { display: flex; justify-content: center; gap: 24px; margin-bottom: 26px; }
+  .home .stats div { text-align: center; }
+  .home .stats b { display: block; font-size: 22px; color: #6a5cf0; }
+  .home .stats span { font-size: 13px; color: #888; }
+
+  button { border: none; cursor: pointer; font-family: inherit; }
+  .btn-primary {
+    display: block; width: 100%;
+    background: #6a5cf; color: #fff;
+    font-size: 18px; font-weight: 700;
+    padding: 15px; border-radius: 14px;
+    margin-bottom: 12px;
+  }
+  .btn-primary { background: #6a5cf0; }
+  .btn-primary:active { background: #5548d8; }
+  .btn-secondary {
+    display: block; width: 100%;
+    background: #f0eefc; color: #6a5cf0;
+    font-size: 16px; font-weight: 700;
+    padding: 14px; border-radius: 14px;
+  }
+  .btn-secondary:disabled { background: #f2f3f6; color: #b6bcc9; cursor: not-allowed; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; font-size: 14px; color: #666; }
+  .topbar .score { font-weight: 700; color: #6a5cf0; }
+  .progress { height: 8px; background: #eef1f8; border-radius: 8px; overflow: hidden; margin-bottom: 26px; }
+  .progress i { display: block; height: 100%; background: #6a5cf0; border-radius: 8px; transition: width .3s; }
+
+  .stem { font-size: 20px; font-weight: 700; line-height: 1.8; text-align: center; margin-bottom: 24px; }
+  .tag { display: inline-block; font-size: 12px; color: #6a5cf0; background: #f0eefc; border-radius: 10px; padding: 2px 10px; margin-bottom: 10px; }
+  .speak { background: #f0eefc; color: #6a5cf0; font-size: 15px; padding: 8px 16px; border-radius: 20px; margin-top: 6px; }
+  .speak:active { background: #e0dcf7; }
+  .speak-tip { font-size: 13px; color: #c4261d; margin-top: 10px; min-height: 18px; line-height: 1.6; }
+
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  .option {
+    background: #f6f8fc; border: 2px solid transparent;
+    border-radius: 14px; padding: 15px 16px;
+    font-size: 17px; text-align: left; transition: all .15s;
+  }
+  .option:active { transform: scale(.98); }
+  .option.correct { background: #e6f7ec; border-color: #34c759; color: #1a7d3a; }
+  .option.wrong { background: #fdecec; border-color: #ff3b30; color: #c4261d; }
+  .option.disabled { pointer-events: none; }
+
+  .feedback { text-align: center; font-size: 16px; font-weight: 700; margin-top: 16px; min-height: 22px; }
+  .feedback.ok { color: #34c759; }
+  .feedback.no { color: #ff3b30; }
+  .explain { text-align: center; font-size: 14px; color: #666; line-height: 1.7; margin-top: 8px; }
+
+  .result h2 { text-align: center; font-size: 24px; margin-bottom: 16px; }
+  .result .big-score { text-align: center; font-size: 52px; font-weight: 800; color: #6a5cf0; margin-bottom: 8px; }
+  .result .detail { text-align: center; color: #666; margin-bottom: 26px; line-height: 1.8; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div class="home" id="homeView">
+    <h1>✏️ 四六级语法闯关</h1>
+    <p>看句子选出正确答案，每题做完显示解析。<br>覆盖时态、被动、从句、非谓语、虚拟语气等。</p>
+    <div class="stats">
+      <div><b id="totalQ">0</b><span>题库题数</span></div>
+      <div><b id="wrongCount">0</b><span>待巩固</span></div>
+      <div><b>10</b><span>每题分值</span></div>
+    </div>
+    <button class="btn-primary" onclick="startGame('all')">开始闯关</button>
+    <button class="btn-secondary" id="wrongBtn" onclick="startGame('wrong')">📕 错题重练</button>
+    <a class="btn-secondary" href="index.html" style="text-decoration:none;text-align:center;margin-top:12px;">🏠 返回主页</a>
+  </div>
+
+  <div class="quiz hidden" id="quizView">
+    <div class="topbar">
+      <span id="progressText">第 1 题</span>
+      <span class="score">得分 <span id="score">0</span></span>
+    </div>
+    <div class="progress"><i id="progressBar" style="width:0%"></i></div>
+    <div><span class="tag" id="tag"></span></div>
+    <div class="stem" id="stem"></div>
+    <button class="speak" onclick="speakWord()">🔊 听发音</button>
+    <div class="speak-tip" id="speakTip"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="explain" id="explain"></div>
+  </div>
+
+  <div class="result hidden" id="resultView">
+    <h2>🎉 闯关完成</h2>
+    <div class="big-score" id="finalScore">0</div>
+    <div class="detail" id="resultDetail"></div>
+    <button class="btn-primary" onclick="startGame(mode)">再玩一次</button>
+    <button class="btn-secondary" onclick="goHome()">返回首页</button>
+  </div>
+
+</div>
+
+<script>
+// ===== 语法题库：{ cat: 类别, q: 题干, options: 选项, answer: 正确项, explain: 解析 } =====
+const QUIZ_BANK = [
+  // 冠词
+  { cat: "冠词", q: "He is ___ honest man.", options: ["an", "a", "the", "不填"], answer: "an",
+    explain: "honest 中 h 不发音，以元音音素开头，用 an。" },
+  { cat: "冠词", q: "I bought ___ book yesterday.", options: ["a", "an", "the", "不填"], answer: "a",
+    explain: "book 以辅音音素开头，第一次提到用 a。" },
+  { cat: "冠词", q: "___ sun rises in the east.", options: ["The", "A", "An", "不填"], answer: "The",
+    explain: "独一无二的事物前加 the。" },
+  { cat: "冠词", q: "She is ___ university student.", options: ["a", "an", "the", "不填"], answer: "a",
+    explain: "university 以辅音音素 /j/ 开头，用 a。" },
+  { cat: "冠词", q: "We had ___ lunch at noon.", options: ["不填", "a", "the", "an"], answer: "不填",
+    explain: "三餐前面一般用零冠词，不加 a/the。" },
+  { cat: "冠词", q: "He plays ___ piano every day.", options: ["the", "a", "an", "不填"], answer: "the",
+    explain: "乐器名词前面加 the。" },
+  { cat: "冠词", q: "___ Smiths are having dinner.", options: ["The", "A", "An", "不填"], answer: "The",
+    explain: "the + 姓氏复数表示一家人。" },
+  { cat: "冠词", q: "She goes to ___ school by bus.", options: ["不填", "a", "the", "an"], answer: "不填",
+    explain: "go to school 是固定搭配，表上学，不加冠词。" },
+
+  // 名词
+  { cat: "名词", q: "There are three ___ on the farm.", options: ["sheep", "sheeps", "cow", "horse"], answer: "sheep",
+    explain: "sheep 单复数同形，复数还是 sheep。" },
+  { cat: "名词", q: "The ___ are playing on the playground.", options: ["children", "child", "childs", "childrens"], answer: "children",
+    explain: "child 的复数是不规则变化 children。" },
+  { cat: "名词", q: "I need some ___ for the soup.", options: ["potatoes", "potato", "potatos", "potation"], answer: "potatoes",
+    explain: "以 o 结尾的 potato，复数加 es。" },
+  { cat: "名词", q: "This is ___ bag.", options: ["Tom's", "Toms", "Tom", "Toms'"], answer: "Tom's",
+    explain: "单数名词所有格在词后加 's。" },
+  { cat: "名词", q: "The ___ room is big.", options: ["teachers'", "teacher", "teachers", "teachers's"], answer: "teachers'",
+    explain: "复数名词所有格在 s 后直接加 '。" },
+  { cat: "名词", q: "There are many ___ in the forest.", options: ["deer", "deers", "deer's", "deers'"], answer: "deer",
+    explain: "deer 单复数同形。" },
+  { cat: "名词", q: "He gave me some ___ about the trip.", options: ["advice", "advices", "advise", "advises"], answer: "advice",
+    explain: "advice 是不可数名词，不加 s。" },
+
+  // 代词
+  { cat: "代词", q: "This book is ___.", options: ["mine", "my", "me", "I"], answer: "mine",
+    explain: "后面没有名词，用名词性物主代词 mine。" },
+  { cat: "代词", q: "The girl in red is a friend of ___.", options: ["mine", "me", "my", "I"], answer: "mine",
+    explain: "a friend of mine 是双重所有格。" },
+  { cat: "代词", q: "Help ___ to some fruit, children.", options: ["yourselves", "yourself", "you", "yours"], answer: "yourselves",
+    explain: "children 是复数，反身代词用 yourselves。" },
+  { cat: "代词", q: "The dog hurt ___.", options: ["itself", "it", "its", "it's"], answer: "itself",
+    explain: "主语和宾语指同一动物，用反身代词 itself。" },
+  { cat: "代词", q: "___ is important to keep healthy.", options: ["It", "This", "That", "Its"], answer: "It",
+    explain: "It 作形式主语，真正主语是后面的不定式。" },
+  { cat: "代词", q: "I have two sisters. One is a nurse, ___ is a teacher.", options: ["the other", "other", "another", "others"], answer: "the other",
+    explain: "两者中的另一个用 the other。" },
+  { cat: "代词", q: "The questions are easy. ___ can answer them.", options: ["Everybody", "Nobody", "Something", "Anything"], answer: "Everybody",
+    explain: "题容易，所以人人都能答，用 Everybody。" },
+  { cat: "代词", q: "There is ___ in the room. It's empty.", options: ["nobody", "somebody", "everybody", "anybody"], answer: "nobody",
+    explain: "房间空了，说明没有人，用 nobody。" },
+  { cat: "代词", q: "The boy is old enough to dress ___.", options: ["himself", "he", "him", "his"], answer: "himself",
+    explain: "自己穿衣用反身代词 himself。" },
+  { cat: "代词", q: "I have two pens. You may take ___ .", options: ["either", "both", "neither", "other"], answer: "either",
+    explain: "两者中任选其一用 either。" },
+
+  // 形容词副词与比较级
+  { cat: "比较级", q: "This box is ___ than that one.", options: ["heavier", "heavy", "heaviest", "the heavier"], answer: "heavier",
+    explain: "than 提示用比较级 heavy → heavier。" },
+  { cat: "比较级", q: "She is the ___ student in her class.", options: ["tallest", "tall", "taller", "the tallest"], answer: "tallest",
+    explain: "in her class 表范围，用最高级 tallest。" },
+  { cat: "比较级", q: "He runs as ___ as Tom.", options: ["fast", "faster", "fastest", "fastly"], answer: "fast",
+    explain: "as + 原级 + as 表示和……一样。" },
+  { cat: "比较级", q: "The weather is getting ___ and ___.", options: ["better; better", "good; good", "worse; better", "best; best"], answer: "better; better",
+    explain: "比较级 and 比较级表示越来越……。" },
+  { cat: "比较级", q: "This book is ___ than I thought.", options: ["more interesting", "interesting", "most interesting", "interestinger"], answer: "more interesting",
+    explain: "多音节形容词比较级前加 more。" },
+  { cat: "比较级", q: "She sings ___.", options: ["beautifully", "beautiful", "beauty", "more beautiful"], answer: "beautifully",
+    explain: "修饰动词 sings 用副词 beautifully。" },
+  { cat: "比较级", q: "He is ___ of the two.", options: ["the more careful", "more careful", "most careful", "careful"], answer: "the more careful",
+    explain: "两者中较……的那个，比较级前加 the。" },
+  { cat: "比较级", q: "___ you work, ___ progress you will make.", options: ["The harder; the more", "Hard; much", "Harder; more", "The hard; the much"], answer: "The harder; the more",
+    explain: "the + 比较级, the + 比较级，表示越……越……。" },
+  { cat: "比较级", q: "The movie was ___. We were all ___.", options: ["moving; moved", "moved; moving", "moving; moving", "moved; moved"], answer: "moving; moved",
+    explain: "事物令人感动用 moving；人感到感动用 moved。" },
+  { cat: "比较级", q: "He speaks English very ___.", options: ["well", "good", "nice", "fine"], answer: "well",
+    explain: "修饰动词 speaks 用副词 well。" },
+
+  // 介词
+  { cat: "介词", q: "We arrived ___ Beijing at night.", options: ["in", "at", "on", "to"], answer: "in",
+    explain: "到达大地方用 arrive in。" },
+  { cat: "介词", q: "She is good ___ math.", options: ["at", "in", "on", "of"], answer: "at",
+    explain: "be good at 固定搭配，擅长。" },
+  { cat: "介词", q: "The meeting will last ___ two hours.", options: ["for", "in", "at", "on"], answer: "for",
+    explain: "for + 一段时间，表示持续多久。" },
+  { cat: "介词", q: "He is interested ___ history.", options: ["in", "at", "on", "of"], answer: "in",
+    explain: "be interested in 固定搭配。" },
+  { cat: "介词", q: "I'll call you ___ Sunday morning.", options: ["on", "in", "at", "for"], answer: "on",
+    explain: "具体某一天的上午/下午用 on。" },
+  { cat: "介词", q: "The boy is tall ___ his age.", options: ["for", "at", "in", "on"], answer: "for",
+    explain: "for his age 表示就他这个年龄而言。" },
+  { cat: "介词", q: "We went there ___ train.", options: ["by", "on", "in", "with"], answer: "by",
+    explain: "by + 交通工具，表示乘某种车。" },
+  { cat: "介词", q: "She waited ___ the bus stop.", options: ["at", "in", "on", "for"], answer: "at",
+    explain: "小地点前用 at。" },
+  { cat: "介词", q: "The answer is ___ the bottom of the page.", options: ["at", "in", "on", "by"], answer: "at",
+    explain: "at the bottom of 固定搭配。" },
+  { cat: "介词", q: "He lives ___ the third floor.", options: ["on", "in", "at", "by"], answer: "on",
+    explain: "在几楼用介词 on。" },
+
+  // 一般时态
+  { cat: "一般时态", q: "The train ___ at 8 o'clock every morning.", options: ["leaves", "leave", "left", "is leaving"], answer: "leaves",
+    explain: "时刻表用一般现在时，主语 the train 单数。" },
+  { cat: "一般时态", q: "I usually ___ coffee in the morning.", options: ["drink", "drinks", "drank", "am drinking"], answer: "drink",
+    explain: "usually 表习惯，一般现在时，主语 I 用原形。" },
+  { cat: "一般时态", q: "He ___ to school by bike yesterday.", options: ["went", "go", "goes", "going"], answer: "went",
+    explain: "yesterday 过去时，go 过去式 went。" },
+  { cat: "一般时态", q: "They ___ here last week.", options: ["came", "come", "comes", "coming"], answer: "came",
+    explain: "last week 过去时，come 过去式 came。" },
+  { cat: "一般时态", q: "We ___ a party tomorrow.", options: ["will have", "have", "had", "are having"], answer: "will have",
+    explain: "tomorrow 表将来，用 will + 动词原形。" },
+  { cat: "一般时态", q: "Look at the clouds. It ___ soon.", options: ["is going to rain", "rains", "rained", "rain"], answer: "is going to rain",
+    explain: "有迹象表明即将发生，用 be going to。" },
+  { cat: "一般时态", q: "She ___ TV every evening.", options: ["watches", "watch", "watching", "watched"], answer: "watches",
+    explain: "every evening 习惯，主语 she 单数，watch 加 es。" },
+  { cat: "一般时态", q: "My father ___ in Shanghai now.", options: ["works", "work", "working", "worked"], answer: "works",
+    explain: "一般现在时表当前状态，主语 father 单数。" },
+  { cat: "一般时态", q: "The shop ___ on Sundays.", options: ["doesn't open", "don't open", "isn't open", "not open"], answer: "doesn't open",
+    explain: "一般现在时否定，主语 shop 单数用 doesn't。" },
+
+  // 进行时
+  { cat: "进行时", q: "Be quiet! The baby ___.", options: ["is sleeping", "sleeps", "sleep", "slept"], answer: "is sleeping",
+    explain: "Be quiet 提示正在进行，用现在进行时。" },
+  { cat: "进行时", q: "At eight last night, I ___ my homework.", options: ["was doing", "am doing", "did", "do"], answer: "was doing",
+    explain: "过去某一时刻正在做，用过去进行时。" },
+  { cat: "进行时", q: "They ___ football on the playground now.", options: ["are playing", "play", "played", "plays"], answer: "are playing",
+    explain: "now 提示现在进行时，主语 they 复数。" },
+  { cat: "进行时", q: "This time tomorrow we ___ a meeting.", options: ["will be having", "have", "had", "are having"], answer: "will be having",
+    explain: "将来某一时刻正在做，用将来进行时。" },
+  { cat: "进行时", q: "She ___ a letter when the phone rang.", options: ["was writing", "writes", "wrote", "is writing"], answer: "was writing",
+    explain: "电话响时她正在写信，用过去进行时。" },
+
+  // 完成时
+  { cat: "完成时", q: "I ___ this book before.", options: ["have read", "read", "am reading", "had read"], answer: "have read",
+    explain: "before 提示到目前为止的经历，用现在完成时。" },
+  { cat: "完成时", q: "He has lived here ___ 2015.", options: ["since", "for", "in", "from"], answer: "since",
+    explain: "since + 时间点，用于完成时。" },
+  { cat: "完成时", q: "She has worked in the company ___ ten years.", options: ["for", "since", "in", "at"], answer: "for",
+    explain: "for + 一段时间，用于完成时。" },
+  { cat: "完成时", q: "By last month, he ___ thirty articles.", options: ["had written", "has written", "wrote", "writes"], answer: "had written",
+    explain: "by + 过去时间点，用过去完成时。" },
+  { cat: "完成时", q: "The film ___ on for ten minutes when we arrived.", options: ["had been", "has been", "is", "was"], answer: "had been",
+    explain: "到达之前电影已开始，用过去完成时。" },
+  { cat: "完成时", q: "I ___ my homework already.", options: ["have finished", "finish", "finished", "am finishing"], answer: "have finished",
+    explain: "already 提示现在完成时。" },
+  { cat: "完成时", q: "This is the best film I have ever ___.", options: ["seen", "see", "saw", "seeing"], answer: "seen",
+    explain: "完成时中 have + 过去分词 seen。" },
+  { cat: "完成时", q: "He didn't go to bed until he ___ his work.", options: ["had finished", "has finished", "finishes", "finish"], answer: "had finished",
+    explain: "先完成工作才睡觉，过去的过去用过去完成时。" },
+  { cat: "完成时", q: "We ___ each other since we were children.", options: ["have known", "know", "knew", "are knowing"], answer: "have known",
+    explain: "since 引导时间，主句用现在完成时。" },
+  { cat: "完成时", q: "By the time he came, the train ___.", options: ["had left", "has left", "leaves", "left"], answer: "had left",
+    explain: "他到时火车已开走，过去完成时。" },
+
+  // 被动语态
+  { cat: "被动语态", q: "The house ___ last year.", options: ["was built", "built", "is built", "builds"], answer: "was built",
+    explain: "房子是被建，过去时被动 was/were + 过去分词。" },
+  { cat: "被动语态", q: "English ___ all over the world.", options: ["is spoken", "speaks", "is speaking", "spoke"], answer: "is spoken",
+    explain: "英语被说，一般现在时被动。" },
+  { cat: "被动语态", q: "The bridge ___ next year.", options: ["will be built", "will build", "is built", "builds"], answer: "will be built",
+    explain: "next year 将来时被动 will be + 过去分词。" },
+  { cat: "被动语态", q: "The work must ___ at once.", options: ["be done", "do", "be doing", "done"], answer: "be done",
+    explain: "情态动词被动：情态动词 + be + 过去分词。" },
+  { cat: "被动语态", q: "The letter ___ already.", options: ["has been written", "has written", "is written", "wrote"], answer: "has been written",
+    explain: "完成时被动：have/has been + 过去分词。" },
+  { cat: "被动语态", q: "He ___ to be an honest boy.", options: ["is considered", "considers", "is considering", "considered"], answer: "is considered",
+    explain: "他被认为是诚实的孩子，被动语态。" },
+  { cat: "被动语态", q: "The problem ___ at the meeting now.", options: ["is being discussed", "discusses", "is discussed", "discussed"], answer: "is being discussed",
+    explain: "now 提示现在进行时被动：be being + 过去分词。" },
+  { cat: "被动语态", q: "The old man ___ by the police yesterday.", options: ["was helped", "helped", "helps", "is helped"], answer: "was helped",
+    explain: "老人被警察帮助，过去时被动。" },
+
+  // 情态动词
+  { cat: "情态动词", q: "You ___ smoke in the hospital.", options: ["mustn't", "needn't", "may", "could"], answer: "mustn't",
+    explain: "禁止吸烟用 mustn't（不准）。" },
+  { cat: "情态动词", q: "___ I borrow your pen?", options: ["May", "Must", "Should", "Need"], answer: "May",
+    explain: "礼貌请求许可用 May I。" },
+  { cat: "情态动词", q: "You ___ finish the work today. It's not urgent.", options: ["needn't", "mustn't", "can't", "may not"], answer: "needn't",
+    explain: "不紧急，不必今天完成，用 needn't。" },
+  { cat: "情态动词", q: "He ___ swim when he was five.", options: ["could", "can", "may", "must"], answer: "could",
+    explain: "过去具备的能力用 could。" },
+  { cat: "情态动词", q: "You ___ worry about her. She is fine.", options: ["don't have to", "mustn't", "can't", "oughtn't"], answer: "don't have to",
+    explain: "不必担心，don't have to = needn't。" },
+  { cat: "情态动词", q: "The light is on. He ___ be at home.", options: ["must", "may", "can't", "need"], answer: "must",
+    explain: "灯亮着，肯定在家，表肯定推测用 must。" },
+  { cat: "情态动词", q: "You ___ talk loudly in the library.", options: ["mustn't", "needn't", "may", "could"], answer: "mustn't",
+    explain: "图书馆不准大声喧哗，用 mustn't。" },
+  { cat: "情态动词", q: "She ___ be at home, but I'm not sure.", options: ["may", "must", "can't", "need"], answer: "may",
+    explain: "不确定的推测用 may（也许）。" },
+  { cat: "情态动词", q: "You ___ take an umbrella. It looks like rain.", options: ["should", "mustn't", "needn't", "can't"], answer: "should",
+    explain: "建议带伞，用 should。" },
+  { cat: "情态动词", q: "He ___ not come to the party if he is busy.", options: ["may", "must", "need", "ought"], answer: "may",
+    explain: "可能不来，表不确定用 may。" },
+
+  // 主谓一致
+  { cat: "主谓一致", q: "The news ___ very exciting.", options: ["is", "are", "were", "be"], answer: "is",
+    explain: "news 形式复数、意义单数，谓语用 is。" },
+  { cat: "主谓一致", q: "Neither of the boys ___ here.", options: ["is", "are", "were", "be"], answer: "is",
+    explain: "neither of 作主语，谓语用单数。" },
+  { cat: "主谓一致", q: "The teacher together with students ___ planting trees.", options: ["is", "are", "were", "be"], answer: "is",
+    explain: "together with 不改变主语单复数，主语是 teacher。" },
+  { cat: "主谓一致", q: "Five thousand yuan ___ a large sum for him.", options: ["is", "are", "were", "be"], answer: "is",
+    explain: "金钱数目作整体看待，谓语用单数。" },
+  { cat: "主谓一致", q: "Either you or he ___ wrong.", options: ["is", "are", "were", "be"], answer: "is",
+    explain: "either...or 就近一致，靠近 he，用 is。" },
+  { cat: "主谓一致", q: "Mathematics ___ my favorite subject.", options: ["is", "are", "were", "be"], answer: "is",
+    explain: "学科名形式复数，谓语用单数。" },
+  { cat: "主谓一致", q: "A number of students ___ absent.", options: ["are", "is", "was", "be"], answer: "are",
+    explain: "a number of + 复数名词，谓语用复数。" },
+  { cat: "主谓一致", q: "The number of the students ___ increasing.", options: ["is", "are", "were", "be"], answer: "is",
+    explain: "the number of 作主语，谓语用单数。" },
+  { cat: "主谓一致", q: "Everyone in the room ___ happy.", options: ["is", "are", "were", "be"], answer: "is",
+    explain: "everyone 作主语，谓语用单数。" },
+  { cat: "主谓一致", q: "My family ___ watching TV now.", options: ["are", "is", "was", "be"], answer: "are",
+    explain: "family 指家庭成员时，谓语用复数。" },
+
+  // 非谓语动词
+  { cat: "非谓语", q: "I want ___ a doctor.", options: ["to be", "be", "being", "been"], answer: "to be",
+    explain: "want 后接不定式 to do。" },
+  { cat: "非谓语", q: "He enjoys ___ music.", options: ["listening to", "listen to", "to listen to", "listened"], answer: "listening to",
+    explain: "enjoy 后接动名词 doing。" },
+  { cat: "非谓语", q: "She finished ___ the letter.", options: ["writing", "to write", "write", "wrote"], answer: "writing",
+    explain: "finish 后接动名词 doing。" },
+  { cat: "非谓语", q: "Thank you for ___ me.", options: ["helping", "help", "to help", "helped"], answer: "helping",
+    explain: "介词 for 后接动名词 doing。" },
+  { cat: "非谓语", q: "I heard him ___ in the next room.", options: ["singing", "sing", "to sing", "sung"], answer: "singing",
+    explain: "hear sb doing 表示听见正在做。" },
+  { cat: "非谓语", q: "The boy is too young ___ to school.", options: ["to go", "go", "going", "goes"], answer: "to go",
+    explain: "too + 形容词 + to do 结构。" },
+  { cat: "非谓语", q: "We saw the thief ___ away.", options: ["run", "running", "to run", "ran"], answer: "run",
+    explain: "see sb do 表示看见全过程。" },
+  { cat: "非谓语", q: "___ the truth, I don't like it.", options: ["To be", "Being", "Be", "Been"], answer: "To be",
+    explain: "to be honest/truth 是固定不定式短语。" },
+  { cat: "非谓语", q: "The ___ boy was crying in the corner.", options: ["crying", "cried", "cry", "to cry"], answer: "crying",
+    explain: "现在分词作定语，表主动正在哭。" },
+  { cat: "非谓语", q: "The book is worth ___.", options: ["reading", "to read", "read", "reads"], answer: "reading",
+    explain: "be worth doing 用主动形式表被动含义。" },
+  { cat: "非谓语", q: "He stopped ___ a rest.", options: ["to have", "having", "have", "had"], answer: "to have",
+    explain: "stop to do 表示停下来去做另一件事。" },
+  { cat: "非谓语", q: "I'm looking forward to ___ you.", options: ["seeing", "see", "to see", "seen"], answer: "seeing",
+    explain: "这里的 to 是介词，后接动名词 doing。" },
+  { cat: "非谓语", q: "It's no use ___ over spilt milk.", options: ["crying", "to cry", "cry", "cried"], answer: "crying",
+    explain: "It's no use doing 固定句型。" },
+
+  // 定语从句
+  { cat: "定语从句", q: "The man ___ is talking to my father is my uncle.", options: ["who", "which", "whose", "whom"], answer: "who",
+    explain: "先行词是人，关系词作主语用 who。" },
+  { cat: "定语从句", q: "This is the house ___ we bought last year.", options: ["which", "who", "whose", "whom"], answer: "which",
+    explain: "先行词是物，关系词作宾语用 which/that。" },
+  { cat: "定语从句", q: "I'll never forget the day ___ I first came here.", options: ["when", "which", "that", "where"], answer: "when",
+    explain: "先行词是时间，关系词用 when。" },
+  { cat: "定语从句", q: "The reason ___ he was late is unknown.", options: ["why", "which", "that", "when"], answer: "why",
+    explain: "先行词是 reason，关系词用 why。" },
+  { cat: "定语从句", q: "The girl ___ bag is red is my classmate.", options: ["whose", "who", "which", "whom"], answer: "whose",
+    explain: "表所属关系，谁的包，用 whose。" },
+  { cat: "定语从句", q: "This is the town ___ I was born.", options: ["where", "which", "that", "when"], answer: "where",
+    explain: "先行词是地点，关系词用 where。" },
+  { cat: "定语从句", q: "The book ___ you gave me is very interesting.", options: ["that", "who", "whose", "what"], answer: "that",
+    explain: "先行词是物，关系词作宾语用 that/which。" },
+  { cat: "定语从句", q: "The house ___ windows face south is ours.", options: ["whose", "which", "that", "where"], answer: "whose",
+    explain: "whose 在从句中修饰 windows，表所属。" },
+
+  // 状语从句
+  { cat: "状语从句", q: "I will call you ___ I arrive.", options: ["as soon as", "while", "until", "though"], answer: "as soon as",
+    explain: "as soon as 引导时间状语从句，一……就。" },
+  { cat: "状语从句", q: "___ it rains, we will stay at home.", options: ["If", "Unless", "Though", "Because"], answer: "If",
+    explain: "if 引导条件状语从句，如果。" },
+  { cat: "状语从句", q: "He didn't go to school ___ he was ill.", options: ["because", "if", "although", "unless"], answer: "because",
+    explain: "because 引导原因状语从句。" },
+  { cat: "状语从句", q: "___ he is young, he knows a lot.", options: ["Although", "Because", "If", "When"], answer: "Although",
+    explain: "although 引导让步状语从句，虽然。" },
+  { cat: "状语从句", q: "Speak louder ___ everyone can hear you.", options: ["so that", "because", "if", "though"], answer: "so that",
+    explain: "so that 引导目的状语从句，以便。" },
+  { cat: "状语从句", q: "He ran fast ___ he could catch the bus.", options: ["so that", "though", "unless", "because"], answer: "so that",
+    explain: "目的是赶上公交车，so that。" },
+  { cat: "状语从句", q: "___ hard he tried, he couldn't solve it.", options: ["However", "Whatever", "Although", "If"], answer: "However",
+    explain: "however + 形容词/副词 + 主谓，无论多么。" },
+  { cat: "状语从句", q: "I know him ___ I met him.", options: ["since", "when", "until", "though"], answer: "since",
+    explain: "since 引导时间状语从句，自从。" },
+  { cat: "状语从句", q: "Stay here ___ I come back.", options: ["until", "if", "because", "though"], answer: "until",
+    explain: "until 表示直到……才。" },
+
+  // 宾语/表语从句
+  { cat: "名词性从句", q: "I don't know ___ he will come.", options: ["whether", "what", "which", "who"], answer: "whether",
+    explain: "宾语从句表是否，用 whether/if。" },
+  { cat: "名词性从句", q: "Tell me ___ you want.", options: ["what", "that", "whether", "who"], answer: "what",
+    explain: "从句缺宾语，想要什么，用 what。" },
+  { cat: "名词性从句", q: "The question is ___ we should go.", options: ["whether", "what", "which", "who"], answer: "whether",
+    explain: "表语从句表是否，用 whether。" },
+  { cat: "名词性从句", q: "I believe ___ he will help me.", options: ["that", "what", "whether", "which"], answer: "that",
+    explain: "陈述事实的宾语从句用 that 引导。" },
+  { cat: "名词性从句", q: "Do you know ___ the train leaves?", options: ["when", "that", "what", "who"], answer: "when",
+    explain: "问离开的时间，用 when。" },
+  { cat: "名词性从句", q: "The fact is ___ he has left.", options: ["that", "what", "whether", "which"], answer: "that",
+    explain: "表语从句陈述事实，用 that。" },
+
+  // 虚拟语气
+  { cat: "虚拟语气", q: "If I ___ you, I would take the chance.", options: ["were", "am", "was", "be"], answer: "were",
+    explain: "与现在事实相反，从句用 were。" },
+  { cat: "虚拟语气", q: "If he had studied harder, he ___ the exam.", options: ["would have passed", "would pass", "passed", "passes"], answer: "would have passed",
+    explain: "与过去相反，主句用 would have + 过去分词。" },
+  { cat: "虚拟语气", q: "I wish I ___ a bird.", options: ["were", "am", "was", "be"], answer: "were",
+    explain: "wish 后表愿望，用 were。" },
+  { cat: "虚拟语气", q: "It is important that he ___ on time.", options: ["be", "is", "was", "will be"], answer: "be",
+    explain: "It is important that + 主语 + (should) do，should 省略。" },
+  { cat: "虚拟语气", q: "If it ___ tomorrow, we would cancel the trip.", options: ["rained", "rains", "will rain", "rain"], answer: "rained",
+    explain: "与将来相反，从句用过去式。" },
+  { cat: "虚拟语气", q: "He suggested that the meeting ___ postponed.", options: ["be", "is", "was", "will be"], answer: "be",
+    explain: "suggest 后的从句用 (should) + 动词原形。" },
+
+  // 倒装与强调
+  { cat: "倒装强调", q: "Never ___ such a beautiful sight.", options: ["have I seen", "I have seen", "I saw", "did I see"], answer: "have I seen",
+    explain: "否定词 never 前置，句子部分倒装。" },
+  { cat: "倒装强调", q: "Not until he came back ___ go to bed.", options: ["did he", "he did", "he", "did"], answer: "did he",
+    explain: "not until 前置，主句部分倒装。" },
+  { cat: "倒装强调", q: "It was in the park ___ I met her.", options: ["that", "where", "which", "when"], answer: "that",
+    explain: "强调句型 It is/was + 被强调部分 + that。" },
+  { cat: "倒装强调", q: "Only in this way ___ solve the problem.", options: ["can you", "you can", "you", "do you"], answer: "can you",
+    explain: "only + 状语前置，句子部分倒装。" },
+  { cat: "倒装强调", q: "Hardly ___ the station when the train left.", options: ["had I reached", "I reached", "I had reached", "did I reach"], answer: "had I reached",
+    explain: "hardly...when 结构，hardly 前置用过去完成时倒装。" },
+  { cat: "倒装强调", q: "It was yesterday ___ I saw him.", options: ["that", "when", "which", "where"], answer: "that",
+    explain: "强调时间状语，用 that 构成强调句。" },
+
+  // 连词与逻辑衔接
+  { cat: "连词", q: "He is poor, ___ he is happy.", options: ["but", "however", "and", "so"], answer: "but",
+    explain: "but 是连词，直接接在句中表转折。" },
+  { cat: "连词", q: "He is old. ___, he is strong.", options: ["However", "But", "And", "So"], answer: "However",
+    explain: "however 是副词，另起一句，后加逗号。" },
+  { cat: "连词", q: "___ the rain, the match continued.", options: ["Despite", "Although", "Because", "However"], answer: "Despite",
+    explain: "despite + 名词，尽管。" },
+  { cat: "连词", q: "He was tired, ___ he kept working.", options: ["but", "so", "and", "or"], answer: "but",
+    explain: "前后转折，用 but。" },
+  { cat: "连词", q: "She didn't go out; ___, she stayed home.", options: ["instead", "however", "but", "so"], answer: "instead",
+    explain: "instead 表示反而、取而代之。" },
+  { cat: "连词", q: "The work was hard. ___, they finished on time.", options: ["Nevertheless", "So", "Because", "And"], answer: "Nevertheless",
+    explain: "nevertheless 表转折，然而、尽管如此。" },
+  { cat: "连词", q: "He is clever, ___, he is lazy.", options: ["however", "therefore", "so", "besides"], answer: "however",
+    explain: "前后转折，插入语用 however。" },
+  { cat: "连词", q: "___ of the rain, we went out.", options: ["Regardless", "Despite", "Although", "Because"], answer: "Regardless",
+    explain: "regardless of 固定搭配，不管。" },
+
+  // 固定搭配
+  { cat: "固定搭配", q: "I'm looking forward ___ your reply.", options: ["to", "for", "at", "in"], answer: "to",
+    explain: "look forward to 固定搭配，期待。" },
+  { cat: "固定搭配", q: "He is good at ___.", options: ["swimming", "swim", "to swim", "swam"], answer: "swimming",
+    explain: "at 是介词，后接动名词。" },
+  { cat: "固定搭配", q: "She is interested ___ painting.", options: ["in", "at", "on", "of"], answer: "in",
+    explain: "be interested in 固定搭配。" },
+  { cat: "固定搭配", q: "We are proud ___ our country.", options: ["of", "in", "at", "for"], answer: "of",
+    explain: "be proud of 固定搭配，为……自豪。" },
+  { cat: "固定搭配", q: "He is afraid ___ dogs.", options: ["of", "at", "in", "with"], answer: "of",
+    explain: "be afraid of 固定搭配。" },
+  { cat: "固定搭配", q: "The boy is keen ___ football.", options: ["on", "in", "at", "of"], answer: "on",
+    explain: "be keen on 固定搭配，热衷于。" },
+  { cat: "固定搭配", q: "I insist ___ going there.", options: ["on", "in", "at", "of"], answer: "on",
+    explain: "insist on 固定搭配，坚持。" },
+  { cat: "固定搭配", q: "She succeeded ___ passing the exam.", options: ["in", "on", "at", "of"], answer: "in",
+    explain: "succeed in doing 固定搭配。" }
+];
+
+const QUESTIONS_PER_GAME = 10;
+let questions = [];
+let current = 0;
+let score = 0;
+let rightCount = 0;
+let answered = false;
+let mode = 'all';
+
+let wrongSet = new Set(JSON.parse(localStorage.getItem('wordquiz_grammar_wrong') || '[]'));
+
+const $ = id => document.getElementById(id);
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function saveWrong() {
+  localStorage.setItem('wordquiz_grammar_wrong', JSON.stringify([...wrongSet]));
+}
+
+function buildQuestions(pool) {
+  return shuffle(pool).slice(0, QUESTIONS_PER_GAME).map(item => ({
+    q: item.q,
+    cat: item.cat,
+    answer: item.answer,
+    explain: item.explain,
+    options: shuffle(item.options)
+  }));
+}
+
+function renderHome() {
+  $("totalQ").textContent = QUIZ_BANK.length;
+  $("wrongCount").textContent = wrongSet.size;
+  const btn = $("wrongBtn");
+  btn.disabled = wrongSet.size === 0;
+  btn.textContent = wrongSet.size === 0 ? "📕 暂无错题" : `📕 错题重练（${wrongSet.size}）`;
+}
+
+function startGame(m) {
+  mode = m;
+  const pool = mode === 'wrong'
+    ? QUIZ_BANK.filter(w => wrongSet.has(w.q))
+    : QUIZ_BANK;
+  questions = buildQuestions(pool);
+  current = 0;
+  score = 0;
+  rightCount = 0;
+  $("homeView").classList.add("hidden");
+  $("resultView").classList.add("hidden");
+  $("quizView").classList.remove("hidden");
+  renderQuestion();
+}
+
+function goHome() {
+  $("quizView").classList.add("hidden");
+  $("resultView").classList.add("hidden");
+  $("homeView").classList.remove("hidden");
+  renderHome();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[current];
+  $("progressText").textContent = `第 ${current + 1} 题 / ${questions.length}`;
+  $("score").textContent = score;
+  $("progressBar").style.width = (current / questions.length * 100) + "%";
+  $("stem").textContent = q.q;
+  $("tag").textContent = q.cat;
+  $("feedback").textContent = "";
+  $("feedback").className = "feedback";
+  $("explain").textContent = "";
+
+  const box = $("options");
+  box.innerHTML = "";
+  q.options.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.textContent = opt;
+    btn.onclick = () => choose(btn, opt, q);
+    box.appendChild(btn);
+  });
+}
+
+function choose(btn, opt, q) {
+  if (answered) return;
+  answered = true;
+  const buttons = document.querySelectorAll(".option");
+  buttons.forEach(b => b.classList.add("disabled"));
+
+  if (opt === q.answer) {
+    btn.classList.add("correct");
+    score += 10;
+    rightCount++;
+    wrongSet.delete(q.q);
+    $("feedback").textContent = "✅ 答对了！";
+    $("feedback").classList.add("ok");
+  } else {
+    btn.classList.add("wrong");
+    buttons.forEach(b => { if (b.textContent === q.answer) b.classList.add("correct"); });
+    wrongSet.add(q.q);
+    $("feedback").textContent = "❌ 正确答案：" + q.answer;
+    $("feedback").classList.add("no");
+  }
+  $("explain").textContent = "解析：" + q.explain;
+  saveWrong();
+  $("score").textContent = score;
+  $("progressBar").style.width = ((current + 1) / questions.length * 100) + "%";
+
+  setTimeout(() => {
+    current++;
+    if (current < questions.length) renderQuestion();
+    else showResult();
+  }, 1600);
+}
+
+function showResult() {
+  $("quizView").classList.add("hidden");
+  $("resultView").classList.remove("hidden");
+  $("finalScore").textContent = score;
+  const total = questions.length;
+  const pct = total ? Math.round(rightCount / total * 100) : 0;
+  let praise = pct >= 90 ? "太棒了，语法掌握很牢！" : pct >= 60 ? "不错，继续加油！" : "错题再练几遍，下次更好！";
+  $("resultDetail").innerHTML = `共 ${total} 题，答对 ${rightCount} 题，正确率 ${pct}%<br>${praise}`;
+}
+
+function speechSupported() {
+  if (!("speechSynthesis" in window)) return false;
+  const voices = speechSynthesis.getVoices();
+  if (voices.length === 0) return true;
+  return voices.some(v => /^en/i.test(v.lang));
+}
+
+function speakWord() {
+  const tip = $("speakTip");
+  if (!speechSupported()) {
+    tip.textContent = "⚠️ 当前浏览器不支持发音，请用 Chrome 浏览器打开";
+    return;
+  }
+  tip.textContent = "";
+  const raw = $("stem").textContent;
+  const text = raw.replace(/_+/g, " ").replace(/\s+/g, " ").trim();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  u.rate = 0.85;
+  u.onerror = () => { tip.textContent = "⚠️ 发音失败，请用 Chrome 浏览器打开"; };
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+renderHome();
+</script>
+</body>
+</html>
